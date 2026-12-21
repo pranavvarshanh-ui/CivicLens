@@ -13,16 +13,20 @@ The project aims to make civic issue reporting more accessible, transparent and 
 ## Screenshots
 
 ### Homepage
+
 ![CivicLens Homepage](public/screenshots/homepage.webp)
 
 ### Report Submission
-![CivicLens Report Submission](public/screenshots/report.webp)
+
+![CivicLens Report Submission](public/screenshots/report.png)
 
 ### Interactive Map
-![CivicLens Interactive Map](public/screenshots/map.webp)
+
+![CivicLens Interactive Map](public/screenshots/map.png)
 
 ### Analytics Dashboard
-![CivicLens Dashboard](public/screenshots/dashboard.webp)
+
+![CivicLens Dashboard](public/screenshots/dashboard.png)
 
 ---
 
