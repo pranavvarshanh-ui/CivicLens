@@ -2,7 +2,20 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Turnstile } from "@marsidev/react-turnstile";
+
+const LocationPicker = dynamic(
+  () => import("./LocationPicker"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[380px] items-center justify-center rounded-xl bg-[#F0F7F2] text-sm text-[#28766A]">
+        Loading map...
+      </div>
+    ),
+  }
+);
 
 export default function ReportPage() {
   const [title, setTitle] = useState("");
@@ -17,6 +30,7 @@ export default function ReportPage() {
   const [messageType, setMessageType] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
+  const [showMapPicker, setShowMapPicker] = useState(false);
 
   const [turnstileToken, setTurnstileToken] = useState(null);
   const [turnstileKey, setTurnstileKey] = useState(0);
@@ -26,9 +40,22 @@ export default function ReportPage() {
     setMessageType(type);
   }
 
+  function handleMapSelect(position) {
+    setLatitude(position.lat.toString());
+    setLongitude(position.lng.toString());
+
+    showMessage(
+      "Location selected on the map successfully!",
+      "success"
+    );
+  }
+
   function getCurrentLocation() {
     if (!navigator.geolocation) {
-      showMessage("Your browser does not support location access.", "error");
+      showMessage(
+        "Your browser does not support location access.",
+        "error"
+      );
       return;
     }
 
@@ -40,12 +67,16 @@ export default function ReportPage() {
         setLatitude(position.coords.latitude.toString());
         setLongitude(position.coords.longitude.toString());
         setGettingLocation(false);
-        showMessage("Your coordinates have been captured successfully!", "success");
+
+        showMessage(
+          "Your current location has been captured!",
+          "success"
+        );
       },
       () => {
         setGettingLocation(false);
         showMessage(
-          "Unable to access location. Please allow location permission.",
+          "Unable to access location. You can choose it manually on the map.",
           "error"
         );
       }
@@ -69,12 +100,18 @@ export default function ReportPage() {
     }
 
     if (image && image.size > 5 * 1024 * 1024) {
-      showMessage("Please select an image smaller than 5 MB.", "error");
+      showMessage(
+        "Please select an image smaller than 5 MB.",
+        "error"
+      );
       return;
     }
 
     if (!turnstileToken) {
-      showMessage("Please complete the security verification.", "error");
+      showMessage(
+        "Please complete the security verification.",
+        "error"
+      );
       return;
     }
 
@@ -83,12 +120,10 @@ export default function ReportPage() {
 
     const tokenToSubmit = turnstileToken;
 
-    // Reset the widget so the next submission gets a fresh token.
     setTurnstileToken(null);
     setTurnstileKey((previous) => previous + 1);
 
     try {
-      // Send everything to our secure server endpoint.
       const formData = new FormData();
 
       formData.append("title", title.trim());
@@ -111,7 +146,9 @@ export default function ReportPage() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "Report submission failed.");
+        throw new Error(
+          result.message || "Report submission failed."
+        );
       }
 
       showMessage(
@@ -119,7 +156,6 @@ export default function ReportPage() {
         "success"
       );
 
-      // Reset the form.
       setTitle("");
       setCategory("Pothole");
       setDescription("");
@@ -127,6 +163,7 @@ export default function ReportPage() {
       setLatitude("");
       setLongitude("");
       setImage(null);
+      setShowMapPicker(false);
 
       const fileInput = document.getElementById("report-image");
 
@@ -135,7 +172,10 @@ export default function ReportPage() {
       }
     } catch (error) {
       console.error("Submission error:", error);
-      showMessage("Submission failed: " + error.message, "error");
+      showMessage(
+        "Submission failed: " + error.message,
+        "error"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -146,6 +186,11 @@ export default function ReportPage() {
 
   const labelStyle =
     "mb-2.5 block text-sm font-bold text-[#344B43]";
+
+  const selectedPosition =
+    latitude && longitude
+      ? [Number(latitude), Number(longitude)]
+      : null;
 
   return (
     <main className="min-h-screen bg-[#F7F8F6] text-[#172A35]">
@@ -262,6 +307,7 @@ export default function ReportPage() {
             {/* LOCATION */}
             <div className="mb-7">
               <label className={labelStyle}>Issue Location *</label>
+
               <input
                 required
                 value={location}
@@ -270,13 +316,42 @@ export default function ReportPage() {
                 className={inputStyle}
               />
 
+              <p className="mt-2 text-xs leading-5 text-[#99A49D]">
+                Enter a nearby road, landmark or address so others can
+                understand where the issue is.
+              </p>
+
+              {/* MANUAL MAP PICKER */}
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowMapPicker(!showMapPicker)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#CFE3D6] bg-[#F0F7F2] px-4 py-3 text-sm font-bold text-[#28766A] transition hover:bg-[#E5F2E9]"
+                >
+                  📍
+                  {showMapPicker
+                    ? "Close Map"
+                    : "Choose Location on Map"}
+                </button>
+
+                {showMapPicker && (
+                  <div className="mt-4">
+                    <LocationPicker
+                      selectedPosition={selectedPosition}
+                      onSelect={handleMapSelect}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* GPS OPTION */}
               <button
                 type="button"
                 onClick={getCurrentLocation}
                 disabled={gettingLocation}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#CFE3D6] bg-[#F0F7F2] px-4 py-3 text-sm font-bold text-[#28766A] transition hover:bg-[#E5F2E9] disabled:opacity-50"
+                className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#DDE6DF] bg-white px-4 py-3 text-sm font-bold text-[#65756D] transition hover:bg-[#F7F8F6] disabled:opacity-50"
               >
-                <span>📍</span>
+                🧭
                 {gettingLocation
                   ? "Getting location..."
                   : "Use My Current Location"}
@@ -285,20 +360,33 @@ export default function ReportPage() {
               {latitude && longitude && (
                 <div className="mt-4 rounded-xl border border-[#CBE6D5] bg-[#EDF7F0] p-4">
                   <p className="text-sm font-bold text-[#28784F]">
-                    ✓ GPS coordinates captured
+                    ✓ Coordinates selected
                   </p>
+
                   <p className="mt-2 break-all text-xs text-[#668573]">
                     Latitude: {latitude}
                   </p>
+
                   <p className="mt-1 break-all text-xs text-[#668573]">
                     Longitude: {longitude}
                   </p>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLatitude("");
+                      setLongitude("");
+                    }}
+                    className="mt-3 text-xs font-bold text-[#B45C4F] hover:underline"
+                  >
+                    Clear selected coordinates
+                  </button>
                 </div>
               )}
 
               <p className="mt-3 text-xs leading-5 text-[#99A49D]">
-                GPS is optional. You can also enter the location manually.
-                Make sure the location describes where the issue is.
+                You do not need to share your live location. You can
+                select a point manually on the map instead.
               </p>
             </div>
 
@@ -318,12 +406,15 @@ export default function ReportPage() {
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E5F2EA] text-2xl">
                   📷
                 </div>
+
                 <p className="mt-4 font-bold text-[#344B43]">
                   Click to upload an image
                 </p>
+
                 <p className="mt-2 text-xs text-[#89968E]">
                   JPG, PNG or WebP · Maximum 5 MB
                 </p>
+
                 <span className="mt-5 rounded-lg bg-[#123D3A] px-5 py-2.5 text-xs font-bold text-white">
                   Choose Image
                 </span>
@@ -349,9 +440,11 @@ export default function ReportPage() {
                     <p className="break-all text-sm font-bold text-[#344B43]">
                       {image.name}
                     </p>
+
                     <p className="mt-1 text-xs text-[#89968E]">
                       {(image.size / (1024 * 1024)).toFixed(2)} MB
                     </p>
+
                     <button
                       type="button"
                       onClick={() => {
@@ -371,6 +464,7 @@ export default function ReportPage() {
             {/* CLOUDFLARE */}
             <div className="mb-7 rounded-xl border border-[#E2EAE3] bg-[#FAFBF9] p-4">
               <label className={labelStyle}>Security Verification</label>
+
               <p className="mb-3 text-xs text-[#89968E]">
                 Complete this check before submitting your report.
               </p>
@@ -432,18 +526,22 @@ export default function ReportPage() {
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 text-2xl">
                 ⌖
               </div>
+
               <h3 className="mt-5 text-xl font-black">
                 Every report matters.
               </h3>
+
               <p className="mt-3 text-sm leading-7 text-[#C3D8D0]">
                 Small observations can help reveal larger neighbourhood
                 problems. Reporting an issue helps make local conditions
                 more visible.
               </p>
+
               <div className="mt-6 border-t border-white/15 pt-5">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#8BD2B9]">
                   CIVICLENS
                 </p>
+
                 <p className="mt-2 text-sm text-[#C3D8D0]">
                   An independent community reporting platform.
                 </p>
@@ -458,10 +556,12 @@ export default function ReportPage() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-lg">
                     📍
                   </span>
+
                   <div>
                     <p className="text-sm font-bold text-[#344B43]">
                       Be specific
                     </p>
+
                     <p className="mt-1 text-xs leading-5 text-[#89968E]">
                       Mention a nearby landmark or road name.
                     </p>
@@ -472,10 +572,12 @@ export default function ReportPage() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-lg">
                     📷
                   </span>
+
                   <div>
                     <p className="text-sm font-bold text-[#344B43]">
                       Add a photograph
                     </p>
+
                     <p className="mt-1 text-xs leading-5 text-[#89968E]">
                       A clear image can help others understand the issue.
                     </p>
@@ -486,10 +588,12 @@ export default function ReportPage() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAF3ED] text-lg">
                     ✍️
                   </span>
+
                   <div>
                     <p className="text-sm font-bold text-[#344B43]">
                       Explain clearly
                     </p>
+
                     <p className="mt-1 text-xs leading-5 text-[#89968E]">
                       Include useful details without exaggerating.
                     </p>
@@ -502,9 +606,11 @@ export default function ReportPage() {
               <p className="text-sm font-bold text-[#344B43]">
                 Want to explore existing issues?
               </p>
+
               <p className="mt-2 text-xs leading-5 text-[#89968E]">
                 Browse reports and see their current status.
               </p>
+
               <a
                 href="/dashboard"
                 className="mt-4 inline-flex text-sm font-bold text-[#16877B] hover:underline"
@@ -523,10 +629,12 @@ export default function ReportPage() {
             <h3 className="font-black">
               Civic<span className="text-[#16877B]">Lens</span>
             </h3>
+
             <p className="mt-1 text-xs text-[#89968E]">
               An independent neighbourhood civic platform.
             </p>
           </div>
+
           <p className="text-xs text-[#A0AAA4]">© 2026 CivicLens</p>
         </div>
       </footer>

@@ -27,14 +27,15 @@ const categories = [
   "Other",
 ];
 
+// Updated status colours
 const statusColors = {
-  Submitted: "#0D9488",
+  Submitted: "#2563EB",
   "In Progress": "#D69E36",
   Resolved: "#16A36A",
 };
 
 function createIcon(status) {
-  const color = statusColors[status] || "#0D9488";
+  const color = statusColors[status] || "#2563EB";
 
   return L.divIcon({
     className: "",
@@ -211,7 +212,7 @@ export default function MapView() {
           <p className="text-xs font-medium text-[#718079]">
             Submitted
           </p>
-          <p className="mt-2 text-2xl font-bold text-[#0D9488]">
+          <p className="mt-2 text-2xl font-bold text-[#2563EB]">
             {submittedCount}
           </p>
           <p className="mt-1 text-xs text-[#8A9890]">
@@ -321,7 +322,7 @@ export default function MapView() {
           <div className="flex flex-wrap gap-3">
 
             {[
-              { label: "Submitted", color: "#0D9488" },
+              { label: "Submitted", color: "#2563EB" },
               { label: "In Progress", color: "#D69E36" },
               { label: "Resolved", color: "#16A36A" },
             ].map((item) => (
@@ -449,4 +450,3 @@ export default function MapView() {
     </div>
   );
 }
-
